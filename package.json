@@ -1,0 +1,13 @@
+{
+  "name": "node-lab",
+  "version": "1.0.0",
+  "description": "Week 14_2 lab: a simple Node.js HTTP server",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^16.4.5"
+  }
+}
