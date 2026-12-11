@@ -1,1 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simple Node.js Server | Week 14_2</title>
+<meta name="description" content="Week 14_2 lab: a Node.js http server with routes, dotenv and a JSON data endpoint, with a browser demo.">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--pink:#ffc9dd;--pink2:#ff8fb8;--lav:#e6dcff;--cream:#fff7fb;--brown:#5a3a3a;--blue:#cfe0ff;--line:2px solid var(--brown)}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Quicksand,Arial,sans-serif;color:var(--brown);line-height:1.6;
+    background:conic-gradient(var(--lav) 25%,#f3ecff 0 50%,var(--lav) 0 75%,#f3ecff 0) 0 0/40px 40px}
+  h1,h2,h3,.btn,.tab{font-family:'Pixelify Sans',monospace}
+  a{color:inherit}
+  .wrap{max-width:940px;margin:auto;padding:0 1rem 3rem}
+  header{background:var(--pink);border-bottom:var(--line);position:sticky;top:0;z-index:5}
+  header .wrap{display:flex;flex-wrap:wrap;gap:.5rem 1rem;justify-content:space-between;align-items:center;padding:.55rem 1rem}
+  .btn{display:inline-block;padding:.4rem 1.1rem;border:var(--line);border-radius:8px;background:var(--pink2);color:#fff;text-decoration:none;cursor:pointer;font-size:1rem;box-shadow:3px 3px 0 var(--brown)}
+  .btn:active{transform:translate(3px,3px);box-shadow:none}
+  .btn.ghost{background:var(--cream);color:var(--brown)}
+  .btn.sm{padding:.15rem .8rem;font-size:.9rem;margin:.15rem .25rem .15rem 0}
+  .hero{text-align:center;padding:2.5rem 0 .5rem}
+  .kicker{display:inline-block;background:var(--brown);color:var(--cream);padding:.1rem 1.1rem;transform:rotate(-2deg);box-shadow:3px 3px 0 var(--pink2);font-family:'Pixelify Sans',monospace}
+  h1{font-size:clamp(2.2rem,7vw,3.6rem);margin:.3em 0 .1em;line-height:1.1}
+  h1 em{font-style:normal;color:var(--pink2);text-shadow:3px 3px 0 var(--brown)}
+  h2{font-size:1.6rem;margin:2.2rem 0 .5rem}
+  .lead{max-width:640px;margin:.4rem auto 1rem}
+  .chips{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center;list-style:none;padding:0;margin:1rem 0}
+  .chips li{background:var(--cream);border:1.5px solid var(--brown);border-radius:999px;padding:0 .9rem;font-size:.9rem;font-weight:700}
+  .box{position:relative;background:var(--cream);border:var(--line);border-radius:10px;box-shadow:6px 6px 0 var(--brown);padding:1.2rem;margin-top:1.6rem}
+  .box::before{content:'';position:absolute;top:-14px;left:22px;width:84px;height:24px;transform:rotate(-5deg);background:repeating-linear-gradient(45deg,#ffd0e2 0 8px,#fff7fb 8px 16px);border:1px dashed #d98fae}
+  code{background:var(--lav);padding:.05rem .35rem;border-radius:5px;font-size:.92em}
+  table{width:100%;border-collapse:collapse;background:#fff;border:var(--line);border-radius:8px;overflow:hidden}
+  th,td{padding:.4rem .7rem;text-align:left;border-bottom:1.5px solid var(--lav);font-size:.95rem}
+  th{background:var(--pink);font-family:'Pixelify Sans',monospace}
+  .scroll{overflow-x:auto}
+  .req{display:grid;grid-template-columns:auto 1fr auto;gap:.5rem;align-items:center;margin:.6rem 0}
+  .req select,.req input,.field input{font:inherit;padding:.4rem .6rem;border:var(--line);border-radius:8px;background:#fff;color:var(--brown)}
+  .field{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.6rem 0}
+  .field input{width:7rem}
+  .quick{display:flex;flex-wrap:wrap;gap:.2rem;margin:.4rem 0}
+  .term{background:#2e2024;color:#ffe6f0;font-family:ui-monospace,Consolas,monospace;font-size:.85rem;border:var(--line);border-radius:8px;padding:.7rem 1rem;margin-top:.6rem;min-height:3.2rem;white-space:pre-wrap;word-break:break-word;overflow-x:auto;line-height:1.35}
+  .ok{color:#9be7b4}.bad{color:#ff9db8}.dim{opacity:.65}.key{color:#ffd78a}
+  pre{background:#2e2024;color:#ffe6f0;padding:1rem;border-radius:8px;overflow-x:auto;border:var(--line);font-size:.85rem;line-height:1.45;margin:.5rem 0}
+  .codewrap{position:relative}
+  .copy{position:absolute;top:.9rem;right:.5rem;font-size:.75rem;padding:.05rem .6rem;border:1.5px solid var(--cream);border-radius:6px;background:#2e2024;color:var(--cream);cursor:pointer}
+  details{background:#fff;border:2px dashed var(--pink2);border-radius:8px;padding:.5rem 1rem;margin-top:1rem}
+  summary{cursor:pointer;font-weight:700;font-family:'Pixelify Sans',monospace;font-size:1.1rem}
+  footer{text-align:center;padding:1.2rem;margin-top:3rem;border-top:var(--line);background:var(--pink)}
+  :focus-visible{outline:3px solid var(--brown);outline-offset:2px}
+  @media(max-width:600px){.req{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
 
+<header>
+  <div class="wrap">
+    <a class="btn ghost sm" href="https://ps8023724-sys.github.io/Web-programing-/week.html?week=week14_2">← Back to Week 14_2</a>
+    <nav>
+      <a class="btn sm" href="https://github.com/ps8023724-sys/node-lab/blob/main/server.js">server.js ↗</a>
+      <a class="btn sm" href="https://github.com/ps8023724-sys/node-lab">Code on GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="kicker">Week 14_2 · Lab</p>
+    <h1>Simple <em>Node.js</em> Server</h1>
+    <p class="lead">A web server built with only Node’s <code>http</code> module. It has GET routes, reads its port from a <code>.env</code> file with dotenv, and serves a JSON file with <code>fs.readFile</code>. The real server runs on a computer with Node. The demo below runs the same routing rules in your browser.</p>
+    <ul class="chips"><li>http.createServer</li><li>routes</li><li>dotenv</li><li>fs.readFile</li><li>npm start</li></ul>
+  </section>
+
+  <section class="box">
+    <h2 style="margin-top:.2rem">Routes</h2>
+    <div class="scroll">
+    <table>
+      <tr><th>Method</th><th>Path</th><th>Response</th></tr>
+      <tr><td>GET</td><td><code>/</code></td><td><code>200</code> “Welcome” (text)</td></tr>
+      <tr><td>GET</td><td><code>/time</code></td><td><code>200</code> current time as JSON</td></tr>
+      <tr><td>GET</td><td><code>/data</code></td><td><code>200</code> contents of <code>data.json</code> (bonus)</td></tr>
+      <tr><td>GET</td><td>anything else</td><td><code>404</code> “Not Found”</td></tr>
+      <tr><td>POST, PUT, DELETE</td><td>any</td><td><code>405</code> “Method Not Allowed”</td></tr>
+    </table>
+    </div>
+  </section>
+
+  <section class="box">
+    <h2 style="margin-top:.2rem">Try the server</h2>
+    <p>Send a request. Query strings work too, so <code>/time?x=1</code> still matches <code>/time</code>, because the server parses the URL with <code>new URL()</code>.</p>
+    <form class="req" id="reqform">
+      <select id="method" aria-label="Method"><option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option></select>
+      <input id="path" value="/" aria-label="Path" spellcheck="false">
+      <button class="btn sm" type="submit">Send</button>
+    </form>
+    <div class="quick">
+      <button class="btn ghost sm" data-path="/">/</button>
+      <button class="btn ghost sm" data-path="/time">/time</button>
+      <button class="btn ghost sm" data-path="/time?x=1">/time?x=1</button>
+      <button class="btn ghost sm" data-path="/data">/data</button>
+      <button class="btn ghost sm" data-path="/nope">/nope</button>
+    </div>
+    <div class="term" id="out" aria-live="polite"><span class="dim">Press Send or pick a path.</span></div>
+  </section>
+
+  <section class="box">
+    <h2 style="margin-top:.2rem">The .env file and PORT</h2>
+    <p>The server uses <code>const PORT = process.env.PORT || 3000;</code>. dotenv loads <code>.env</code> into <code>process.env</code> first. Change the value to see what the server would print.</p>
+    <div class="field">
+      <label for="port"><code>PORT=</code></label>
+      <input id="port" value="3000" inputmode="numeric" spellcheck="false">
+      <button class="btn ghost sm" id="noenv" type="button">No .env file</button>
+    </div>
+    <div class="term" id="portout"></div>
+    <p class="hint"><code>.env</code> stays on your computer and is listed in <code>.gitignore</code>. <code>.env.example</code> is committed so others know which variables to set.</p>
+  </section>
+
+  <section>
+    <h2>Real terminal output</h2>
+    <p>Recorded by running the server with Node and calling it with <code>curl</code>.</p>
+    <div class="term" id="rec"></div>
+  </section>
+
+  <section>
+    <h2>Run it yourself</h2>
+    <div class="codewrap">
+      <pre id="runcmd">git clone https://github.com/ps8023724-sys/node-lab.git
+cd node-lab
+npm install
+copy .env.example .env      # Windows (Mac/Linux: cp .env.example .env)
+npm start                   # http://localhost:3000</pre>
+      <button class="copy" id="copy-run" type="button">Copy</button>
+    </div>
+    <details><summary>server.js</summary>
+      <div class="codewrap"><pre id="code-server"></pre><button class="copy" data-copy="code-server" type="button">Copy</button></div>
+    </details>
+    <details><summary>package.json, .env.example, data.json, .gitignore</summary>
+      <div class="codewrap"><pre id="code-pkg"></pre><button class="copy" data-copy="code-pkg" type="button">Copy</button></div>
+    </details>
+  </section>
+</main>
+
+<footer>✦ Web Programming K0126_002 · Week 14_2 · Shrestha Puja · Gachon University ✦</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+const DATA = {
+  course: 'Web Programming',
+  week: '14_2',
+  topic: 'Node.js runtime',
+  student: 'ps8023724-sys',
+  skills: ['http module', 'fs module', 'npm scripts', 'dotenv', 'CommonJS']
+};
+
+const SERVER = `// Week 14_2 Lab: a simple Node.js server (no Express, only built-in modules + dotenv)
+require('dotenv').config();
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const PORT = process.env.PORT || 3000;
+
+function sendText(res, status, text) {
+  res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8' });
+  res.end(text);
+}
+
+function sendJSON(res, status, data) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(data, null, 2));
+}
+
+const server = http.createServer((req, res) => {
+  // Use URL so "/time?x=1" still matches the "/time" route
+  const { pathname } = new URL(req.url, \`http://\${req.headers.host || 'localhost'}\`);
+
+  if (req.method !== 'GET') {
+    return sendText(res, 405, 'Method Not Allowed');
+  }
+
+  if (pathname === '/') {
+    return sendText(res, 200, 'Welcome');
+  }
+
+  if (pathname === '/time') {
+    return sendJSON(res, 200, { time: new Date().toISOString() });
+  }
+
+  // Bonus: read data.json from disk without blocking the server
+  if (pathname === '/data') {
+    return fs.readFile(path.join(__dirname, 'data.json'), 'utf8', (err, raw) => {
+      if (err) return sendJSON(res, 500, { error: 'Could not read data.json' });
+      try {
+        sendJSON(res, 200, JSON.parse(raw));
+      } catch {
+        sendJSON(res, 500, { error: 'data.json is not valid JSON' });
+      }
+    });
+  }
+
+  sendText(res, 404, 'Not Found');
+});
+
+server.listen(PORT, () => {
+  console.log(\`Server running at http://localhost:\${PORT}\`);
+});
+`;
+
+const PKG = `// package.json
+{
+  "name": "node-lab",
+  "version": "1.0.0",
+  "description": "Week 14_2 lab: a simple Node.js HTTP server",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^16.4.5"
+  }
+}
+
+// .env.example
+PORT=3000
+
+// data.json
+${JSON.stringify(DATA, null, 2)}
+
+// .gitignore
+node_modules/
+.env
+.env.*
+!.env.example
+.DS_Store
+`;
+
+const RECORDED = `$ npm start
+Server running at http://localhost:4321
+
+$ curl -i http://localhost:4321/
+HTTP/1.1 200 OK
+Content-Type: text/plain; charset=utf-8
+
+Welcome
+
+$ curl -i http://localhost:4321/time
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+{
+  "time": "2026-12-10T04:27:39.509Z"
+}
+
+$ curl -i http://localhost:4321/data
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+
+${JSON.stringify(DATA, null, 2)}
+
+$ curl -i http://localhost:4321/nope
+HTTP/1.1 404 Not Found
+Content-Type: text/plain; charset=utf-8
+
+Not Found
+
+$ curl -i -X POST http://localhost:4321/
+HTTP/1.1 405 Method Not Allowed`;
+
+/* terminal helper: textContent only */
+function term(box, lines) {
+  box.replaceChildren();
+  lines.forEach(([text, cls], i) => {
+    const s = document.createElement('span');
+    if (cls) s.className = cls;
+    s.textContent = text + (i < lines.length - 1 ? '\n' : '');
+    box.appendChild(s);
+  });
+}
+
+/* code blocks */
+$('code-server').textContent = SERVER.trim();
+$('code-pkg').textContent = PKG.trim();
+term($('rec'), RECORDED.split('\n').map((l) => [l, l.startsWith('$') ? 'key' : '']));
+
+/* copy buttons */
+function wireCopy(btn, getText) {
+  btn.onclick = () => navigator.clipboard.writeText(getText()).then(() => {
+    const old = btn.textContent;
+    btn.textContent = 'Copied ✓';
+    setTimeout(() => (btn.textContent = old), 1500);
+  });
+}
+wireCopy($('copy-run'), () => $('runcmd').textContent);
+document.querySelectorAll('[data-copy]').forEach((b) => wireCopy(b, () => $(b.dataset.copy).textContent));
+
+/* ---------- request tester (same routing rules as server.js) ---------- */
+function handle(method, rawPath) {
+  let pathname;
+  try { pathname = new URL(rawPath, 'http://localhost').pathname; }
+  catch { pathname = '/'; }
+
+  let status = 200, type = 'text/plain; charset=utf-8', body;
+  const json = (o) => { type = 'application/json; charset=utf-8'; return JSON.stringify(o, null, 2); };
+
+  if (method !== 'GET') { status = 405; body = 'Method Not Allowed'; }
+  else if (pathname === '/') body = 'Welcome';
+  else if (pathname === '/time') body = json({ time: new Date().toISOString() });
+  else if (pathname === '/data') body = json(DATA);
+  else { status = 404; body = 'Not Found'; }
+
+  const text = { 200: 'OK', 404: 'Not Found', 405: 'Method Not Allowed' }[status];
+  term($('out'), [
+    [method + ' ' + rawPath, 'key'],
+    ['HTTP/1.1 ' + status + ' ' + text, status === 200 ? 'ok' : 'bad'],
+    ['Content-Type: ' + type, 'dim'],
+    ['', ''],
+    [body, '']
+  ]);
+}
+$('reqform').onsubmit = (e) => {
+  e.preventDefault();
+  let p = $('path').value.trim() || '/';
+  if (!p.startsWith('/')) p = '/' + p;
+  handle($('method').value, p);
+};
+document.querySelectorAll('[data-path]').forEach((b) => {
+  b.onclick = () => { $('method').value = 'GET'; $('path').value = b.dataset.path; handle('GET', b.dataset.path); };
+});
+
+/* ---------- PORT demo ---------- */
+function showPort() {
+  const v = $('port').value.trim();
+  const port = v || 3000;
+  term($('portout'), [
+    ['// .env', 'dim'],
+    [v ? 'PORT=' + v : '(empty)', ''],
+    ['', ''],
+    ['$ npm start', 'key'],
+    ['Server running at http://localhost:' + port, 'ok']
+  ]);
+}
+$('port').oninput = showPort;
+$('noenv').onclick = () => {
+  $('port').value = '';
+  term($('portout'), [
+    ['// no .env file, so process.env.PORT is undefined', 'dim'],
+    ['const PORT = process.env.PORT || 3000;   // falls back to 3000', ''],
+    ['', ''],
+    ['$ npm start', 'key'],
+    ['Server running at http://localhost:3000', 'ok']
+  ]);
+};
+showPort();
+</script>
+</body>
+</html>
